@@ -163,7 +163,7 @@ select {
 
 .chord-detail {
   display: grid;
-  grid-template-columns: 200px 1fr;
+  grid-template-columns: 240px 1fr;
   gap: 48px;
   align-items: start;
 }
@@ -302,4 +302,172 @@ select {
 input[type='range'] {
   width: 280px;
   accent-color: var(--accent);
+}
+
+/* Diagnostics — collapsed by default, so the normal UI is unchanged. */
+.debug {
+  margin-top: 32px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+
+.debug summary {
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.debug-peak {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+  margin: 16px 0;
+}
+
+.debug-peak b {
+  display: block;
+  font-size: 2rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.debug-peak small {
+  color: var(--muted);
+}
+
+.debug-peak button {
+  margin-left: auto;
+}
+
+.debug-scores {
+  max-width: 220px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.debug-scores li {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.debug-file {
+  color: var(--muted);
+}
+
+/* A ring means "this note was not heard". There is no matching good state by design. */
+.diagram .missing {
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 2.5;
+}
+
+/* The chart cannot be used by a beginner until it names what it points at. */
+.diagram .fretnum {
+  fill: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.diagram .sname {
+  font-size: 13px;
+}
+
+.diagram .snum {
+  fill: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* A string the shape says not to play. */
+.diagram .off {
+  opacity: 0.3;
+}
+
+.orient {
+  margin: 14px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.steps {
+  margin: 14px 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.steps li {
+  margin-bottom: 3px;
+  padding: 5px 0 5px 10px;
+  border-left: 3px solid var(--accent);
+}
+
+.steps li.opens {
+  border-left-color: var(--muted);
+}
+
+.steps li.skip {
+  border-left-color: var(--line);
+  color: var(--muted);
+}
+
+/* Songs */
+.song-pick {
+  margin-bottom: 24px;
+}
+
+.songs h4 {
+  margin: 28px 0 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.songs h3 {
+  margin: 0 0 4px;
+  font-size: 2rem;
+}
+
+.why {
+  max-width: 46ch;
+  margin: 12px 0 0;
+  line-height: 1.5;
+}
+
+.song-bars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 420px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.song-bars li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 58px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 1.25rem;
+}
+
+/* The bar being played right now. */
+.song-bars li.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
 }
