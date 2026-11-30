@@ -22,7 +22,7 @@ const RATE = 48000
 const N = 16384
 const COS = Float64Array.from({ length: N }, (_, i) => Math.cos((2 * Math.PI * i) / N))
 const WINDOW = Float64Array.from({ length: N }, (_, i) => 0.42 - 0.5 * COS[i] + 0.08 * COS[(2 * i) % N])
-function strum(c: Chord, kind: 'noise' | 'pluck') {
+function strum(c: Chord, kind: 'noise' | 'pluck', skip = -1) {
   let seed = 7
   const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32
   const start = RATE / 10
@@ -35,6 +35,7 @@ function strum(c: Chord, kind: 'noise' | 'pluck') {
       const shape = (x < at ? x / at : (1 - x) / (1 - at)) - 0.5
       return kind === 'noise' ? random() * 2 - 1 : shape + 0.3 * (random() * 2 - 1)
     })
+    if (s === skip) continue // dead string: the RNG has already advanced, so takes stay comparable
     for (let i = s * 720, k = 0; i < out.length; i++, k = (k + 1) % period) {
       out[i] += buf[k]
       buf[k] = 0.498 * (buf[k] + buf[(k + 1) % period])
@@ -75,4 +76,47 @@ for (const kind of ['noise', 'pluck'] as const) {
   }
 }
 
+// Characterisation sweep: mute one string of a shape and ask whether checkChord still passes it.
+// These numbers are bad on purpose. chroma() counts every spectral peak between 75 and 800 Hz
+// without separating harmonics from fundamentals, so a dead string whose pitch class another
+// string also sounds is invisible. G, C, D and F currently catch none of their own dead strings.
+// The assert only guards the direction: a change may catch more, never fewer.
+const CAUGHT: Record<string, number> = { noise: 13, pluck: 18 }
+for (const kind of ['noise', 'pluck'] as const) {
+  let total = 0
+  let caught = 0
+  for (const c of CHORDS) {
+    for (const { s } of shapeNotes(c)) {
+      total++
+      if (!checkChord(strum(c, kind, s), c).ok) caught++
+    }
+  }
+  console.log(`${kind}: ${caught}/${total} dead strings detected (${total - caught} still pass as the chord)`)
+  check(caught >= CAUGHT[kind], `${kind} dead-string detection fell to ${caught}, was ${CAUGHT[kind]}`)
+}
+
+// The number the whole chord-verification premise rests on: can the detector tell a good E
+// from an E with a dead B string? On synthetic audio the gap is ~0.016 against a 0.8 pass gate.
+// Re-run this against real recordings before building anything that trusts a chord score.
+const E = CHORDS.find((c) => c.name === 'E')!
+for (const kind of ['noise', 'pluck'] as const) {
+  const clean = checkChord(strum(E, kind), E).score
+  const dead = checkChord(strum(E, kind, 4), E).score // string index 4 = B
+  console.log(`${kind}: clean E ${clean.toFixed(3)} vs B-muted E ${dead.toFixed(3)} — gap ${(clean - dead).toFixed(3)}`)
+}
+
+
+
+// A typo in songs.ts would render a blank bar in the player and a dead button in "Chords you
+// need", with nothing to say why. Catch it here instead.
+const { SONGS, chordsUsed } = await import('./songs.ts')
+for (const s of SONGS) {
+  check(s.bars.length > 0, `${s.title} has no bars`)
+  check(s.bpm >= 40 && s.bpm <= 220, `${s.title} bpm ${s.bpm} is outside the metronome's range`)
+  check([2, 3, 4, 6].includes(s.beats), `${s.title} has ${s.beats} beats per bar`)
+  for (const name of chordsUsed(s)) {
+    check(!!CHORDS.find((c) => c.name === name), `${s.title} asks for "${name}", which is not a chord the app teaches`)
+  }
+}
+console.log(`${SONGS.length} songs, all chords known`)
 console.log('music tests passed')
