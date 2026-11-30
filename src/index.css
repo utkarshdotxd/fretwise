@@ -377,6 +377,7 @@ input[type='range'] {
 }
 
 .diagram .sname {
+  fill: var(--ink);
   font-size: 13px;
 }
 
