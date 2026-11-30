@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { startBeat } from './audio.ts'
+import { save, useSaved } from './store.ts'
 
 export function Metronome() {
-  const [bpm, setBpm] = useState(80)
-  const [beats, setBeats] = useState(4)
+  const { bpm, beats } = useSaved()
   const [beat, setBeat] = useState(-1)
   const [running, setRunning] = useState(false)
   const live = useRef({ bpm, beats })
@@ -12,30 +13,10 @@ export function Metronome() {
 
   useEffect(() => {
     if (!running) return
-    const ctx = new AudioContext()
-    let next = ctx.currentTime + 0.05
-    let n = 0
-    let alive = true
-    // Schedule clicks 100 ms ahead on the audio clock; timers alone drift.
-    const id = setInterval(() => {
-      while (next < ctx.currentTime + 0.1) {
-        const b = n++ % live.current.beats
-        // Clicks sit above the chord detector's 1400 Hz range.
-        const osc = new OscillatorNode(ctx, { frequency: b ? 1800 : 2400 })
-        const gain = new GainNode(ctx)
-        gain.gain.setValueAtTime(0.5, next)
-        gain.gain.exponentialRampToValueAtTime(0.001, next + 0.05)
-        osc.connect(gain).connect(ctx.destination)
-        osc.start(next)
-        osc.stop(next + 0.05)
-        setTimeout(() => alive && setBeat(b), (next - ctx.currentTime) * 1000)
-        next += 60 / live.current.bpm
-      }
-    }, 25)
+    // live.current, not bpm/beats, so dragging the tempo does not restart the clock.
+    const stop = startBeat(() => ({ ...live.current, click: true }), setBeat)
     return () => {
-      alive = false
-      clearInterval(id)
-      ctx.close()
+      stop()
       setBeat(-1)
     }
   }, [running])
@@ -52,17 +33,17 @@ export function Metronome() {
         <small> BPM</small>
       </div>
       <div className="row">
-        <button aria-label="Slower" onClick={() => setBpm((b) => Math.max(40, b - 5))}>
+        <button aria-label="Slower" onClick={() => save({ bpm: Math.max(40, bpm - 5) })}>
           −5
         </button>
-        <input type="range" min={40} max={220} value={bpm} onChange={(e) => setBpm(+e.target.value)} aria-label="Tempo" />
-        <button aria-label="Faster" onClick={() => setBpm((b) => Math.min(220, b + 5))}>
+        <input type="range" min={40} max={220} value={bpm} onChange={(e) => save({ bpm: +e.target.value })} aria-label="Tempo" />
+        <button aria-label="Faster" onClick={() => save({ bpm: Math.min(220, bpm + 5) })}>
           +5
         </button>
       </div>
       <label>
         Beats per bar{' '}
-        <select value={beats} onChange={(e) => setBeats(+e.target.value)}>
+        <select value={beats} onChange={(e) => save({ beats: +e.target.value })}>
           {[2, 3, 4, 6].map((n) => (
             <option key={n}>{n}</option>
           ))}
