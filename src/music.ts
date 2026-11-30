@@ -86,6 +86,10 @@ function profile(c: Chord) {
   return p
 }
 
+// Built once: profile() was being rebuilt for all 16 chords on every animation frame.
+const PROFILES = new Map(CHORDS.map((c) => [c, profile(c)] as const))
+const profileOf = (c: Chord) => PROFILES.get(c) ?? profile(c)
+
 function cosine(a: number[], b: number[]) {
   let dot = 0
   let na = 0
@@ -98,14 +102,18 @@ function cosine(a: number[], b: number[]) {
   return na && nb ? dot / Math.sqrt(na * nb) : 0
 }
 
-export type Check = { ok: boolean; heard: string; score: number; missing: ReturnType<typeof shapeNotes> }
+// "scores" is the cosine to every chord in the library, parallel to CHORDS, for the diagnostics panel.
+export type Check = { ok: boolean; heard: string; score: number; scores: number[]; missing: ReturnType<typeof shapeNotes> }
 
 // "heard" is the closest chord in the library.
 // shortcut: thresholds are tuned on synthetic plucks only, retune them on a real guitar.
 export function checkChord(c: number[], chord: Chord): Check {
-  const scores = CHORDS.map((k) => cosine(c, profile(k)))
+  const scores = CHORDS.map((k) => cosine(c, profileOf(k)))
   const best = scores.indexOf(Math.max(...scores))
-  const score = cosine(c, profile(chord))
+  const score = cosine(c, profileOf(chord))
   const missing = shapeNotes(chord).filter((n) => c[n.pc] < 0.15)
-  return { ok: !missing.length && score >= scores[best] - 0.01 && score > 0.8, heard: CHORDS[best].name, score, missing }
+  return { ok: !missing.length && score >= scores[best] - 0.01 && score > 0.8, heard: CHORDS[best].name, score, scores, missing }
 }
+
+// Just the letter. A beginner is taught the strings as "E A D G B E", not as "E2 A2 D3".
+export const stringNote = (s: number) => NOTE_NAMES[TUNING[s] % 12]
